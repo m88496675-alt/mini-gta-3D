@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mini GTA 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #87ceeb;
+}
+#hud {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  color: white;
+  font-family: Arial, sans-serif;
+  font-size: 16px;
+  text-shadow: 1px 1px 2px black;
+  z-index: 10;
+}
+</style>
+</head>
+<body>
+<div id="hud">Mini GTA 3D</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152/build/three.min.js"></script>
+
+<script>
+// ESCENA
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+
+// CÁMARA
+const camera = new THREE.PerspectiveCamera(
+  75,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000
+);
+
+// RENDER
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// LUCES
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+sun.position.set(20, 30, 10);
+scene.add(sun);
+
+// SUELO
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 500),
+  new THREE.MeshStandardMaterial({ color: 0x4caf50 })
+);
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+
+// JUGADOR
+const player = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.5, 1.0, 4, 8),
+  new THREE.MeshStandardMaterial({ color: 0x2222ff })
+);
+player.position.set(0, 1, 0);
+scene.add(player);
+
+// CONTROLES
+const keys = {};
+document.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+document.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+// VARIABLES
+let yaw = 0;
+let speed = 0.08;
+
+// MOUSE
+document.addEventListener("mousemove", e => {
+  if (document.pointerLockElement === document.body) {
+    yaw -= e.movementX * 0.002;
+  }
+});
+
+// CLICK PARA CONTROLAR CÁMARA
+document.body.addEventListener("click", () => {
+  document.body.requestPointerLock();
+});
+
+// RESIZE
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// LOOP
+function animate() {
+  requestAnimationFrame(animate);
+
+  const dir = new THREE.Vector3(
+    Math.sin(yaw),
+    0,
+    Math.cos(yaw)
+  );
+
+  let currentSpeed = speed;
+  if (keys.shift) currentSpeed *= 1.8;
+
+  if (keys.w) player.position.addScaledVector(dir, currentSpeed);
+  if (keys.s) player.position.addScaledVector(dir, -currentSpeed);
+  if (keys.a) player.position.addScaledVector(
+    new THREE.Vector3(-dir.z, 0, dir.x), currentSpeed
+  );
+  if (keys.d) player.position.addScaledVector(
+    new THREE.Vector3(dir.z, 0, -dir.x), currentSpeed
+  );
+
+  // CÁMARA TERCERA PERSONA
+  const camOffset = new THREE.Vector3(
+    Math.sin(yaw) * -6,
+    4,
+    Math.cos(yaw) * -6
+  );
+  camera.position.copy(player.position).add(camOffset);
+  camera.lookAt(player.position);
+
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>
